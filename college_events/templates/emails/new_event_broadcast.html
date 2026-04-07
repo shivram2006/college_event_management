@@ -1,0 +1,32 @@
+{% extends "emails/base_email.html" %}
+{% block subject %}🎯 New Event: {{ event.title }}{% endblock %}
+{% block body %}
+<div class="greeting">New event posted, {{ user.first_name|default:user.username }}! 🎯</div>
+<p class="text">A new event has been posted on EduPulse that's relevant to you. Check it out!</p>
+
+<div class="event-card">
+  <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap">
+    {% if event.is_important %}<span class="badge badge-hot">🔥 Important</span>{% endif %}
+    {% if event.is_featured %}<span class="badge badge-feat">⭐ Featured</span>{% endif %}
+    {% if event.category %}<span class="badge badge-feat">{{ event.category.icon }} {{ event.category.name }}</span>{% endif %}
+  </div>
+  <div class="event-title">{{ event.title }}</div>
+  <div class="meta-row"><span class="meta-icon">📅</span> <strong style="color:#e0e0f0">{{ event.date|date:"l, d F Y" }}</strong></div>
+  <div class="meta-row"><span class="meta-icon">🕐</span> {{ event.time|time:"h:i A" }}</div>
+  <div class="meta-row"><span class="meta-icon">📍</span> {{ event.venue }}</div>
+  <div class="meta-row"><span class="meta-icon">👤</span> Organized by {{ event.organizer_name }}</div>
+</div>
+
+{% if event.description %}
+<p class="text">{{ event.description|truncatechars:250 }}</p>
+{% endif %}
+
+<div style="text-align:center;margin:24px 0">
+  <a href="{{ event_url }}" class="btn">🎟️ &nbsp; View &amp; Register</a>
+</div>
+
+<p style="font-size:13px;color:#44445a;text-align:center;margin:0">
+  You received this because you're a student on EduPulse.<br>
+  {% if event.audience == 'selected' %}This event is targeted to your branch/year.{% endif %}
+</p>
+{% endblock %}

@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Delete Event{% endblock %}
+{% block content %}
+<div style="max-width:480px;margin:3rem auto;text-align:center">
+  <div style="font-size:3rem;margin-bottom:1rem">🗑️</div>
+  <h2 style="font-size:1.4rem;font-weight:800;margin-bottom:.75rem">Delete Event?</h2>
+  <p style="color:var(--muted);margin-bottom:2rem">Are you sure you want to delete <strong style="color:var(--text)">{{ event.title }}</strong>? This action cannot be undone.</p>
+  <form method="POST" style="display:flex;gap:1rem;justify-content:center">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-danger"><i class="fas fa-trash"></i> Yes, Delete</button>
+    <a href="{% url 'event_detail' event.pk %}" class="btn btn-secondary">Cancel</a>
+  </form>
+</div>
+{% endblock %}

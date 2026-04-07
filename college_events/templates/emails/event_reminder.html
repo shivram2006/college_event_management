@@ -1,0 +1,41 @@
+{% extends "emails/base_email.html" %}
+{% block subject %}⏰ Reminder: {{ event.title }} is {{ time_label }}!{% endblock %}
+{% block body %}
+<div class="greeting">Don't forget, {{ user.first_name|default:user.username }}! ⏰</div>
+<p class="text">This is a friendly reminder that an event you're interested in is coming up <strong style="color:#fff">{{ time_label }}</strong>.</p>
+
+<div class="countdown">
+  <div class="countdown-num">{{ hours_left }}h</div>
+  <div class="countdown-lbl">until the event starts</div>
+</div>
+
+<div class="event-card">
+  <div style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap">
+    {% if event.is_important %}<span class="badge badge-hot">🔥 Important</span>{% endif %}
+    {% if event.category %}<span class="badge badge-feat">{{ event.category.icon }} {{ event.category.name }}</span>{% endif %}
+  </div>
+  <div class="event-title">{{ event.title }}</div>
+  <div class="meta-row"><span class="meta-icon">📅</span> <strong style="color:#e0e0f0">{{ event.date|date:"l, d F Y" }}</strong></div>
+  <div class="meta-row"><span class="meta-icon">🕐</span> <strong style="color:#e0e0f0">{{ event.time|time:"h:i A" }}</strong></div>
+  <div class="meta-row"><span class="meta-icon">📍</span> {{ event.venue }}</div>
+  <div class="meta-row"><span class="meta-icon">👤</span> Organized by {{ event.organizer_name }}</div>
+  {% if event.max_participants %}
+  <div class="meta-row"><span class="meta-icon">👥</span> {{ event.get_going_count }} / {{ event.max_participants }} registered</div>
+  {% endif %}
+</div>
+
+{% if event.description %}
+<div class="highlight-box">
+  <p style="margin:0;font-size:13px;color:#888899;line-height:1.6">{{ event.description|truncatechars:200 }}</p>
+</div>
+{% endif %}
+
+<div style="text-align:center;margin:24px 0">
+  <a href="{{ event_url }}" class="btn">🎯 &nbsp; View Event Details</a>
+</div>
+
+<p style="font-size:13px;color:#44445a;text-align:center;margin:0">
+  Your registration status: <strong style="color:{% if reg_status == 'going' %}#43e97b{% else %}#6c63ff{% endif %}">
+  {% if reg_status == 'going' %}✅ Going{% else %}💛 Interested{% endif %}</strong>
+</p>
+{% endblock %}

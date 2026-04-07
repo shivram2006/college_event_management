@@ -1,0 +1,25 @@
+{% extends "emails/base_email.html" %}
+{% block subject %}Verify your EduPulse email address{% endblock %}
+{% block body %}
+<div class="greeting">Hey {{ user.first_name|default:user.username }}! 👋</div>
+<p class="text">Welcome to <strong style="color:#fff">EduPulse</strong> — your college's central event platform. You're almost ready to go!</p>
+<p class="text">Please confirm your email address to activate your account and start receiving event notifications.</p>
+
+<div style="text-align:center;margin:28px 0">
+  <a href="{{ verify_url }}" class="btn">✉️ &nbsp; Verify My Email Address</a>
+</div>
+
+<div class="highlight-box">
+  <p style="margin:0;font-size:13px;color:#888899">
+    <strong style="color:#fff">⏰ This link expires in 24 hours.</strong><br>
+    If you didn't create an account on EduPulse, you can safely ignore this email.
+  </p>
+</div>
+
+<div class="divider"></div>
+
+<p style="font-size:13px;color:#44445a;margin:0">
+  If the button doesn't work, copy and paste this link into your browser:<br>
+  <a href="{{ verify_url }}" style="color:#6c63ff;word-break:break-all">{{ verify_url }}</a>
+</p>
+{% endblock %}

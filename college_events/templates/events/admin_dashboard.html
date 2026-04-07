@@ -1,0 +1,254 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard — EduPulse{% endblock %}
+{% block extra_css %}
+<style>
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:1rem;margin-bottom:2rem}
+.tab-bar{display:flex;gap:.25rem;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:.3rem;margin-bottom:1.5rem;width:fit-content}
+.tab{padding:.55rem 1.25rem;border-radius:9px;font-size:.875rem;font-weight:600;cursor:pointer;color:var(--muted);transition:all .2s;border:none;background:none;font-family:'DM Sans',sans-serif}
+.tab.active{background:var(--accent);color:#fff}
+.pending-card{background:var(--card-bg);border:1px solid var(--border);border-radius:14px;padding:1.25rem;display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;margin-bottom:1rem}
+.pending-card:hover{border-color:var(--accent)}
+.reject-modal{display:none}
+.reject-modal.open{display:block}
+</style>
+{% endblock %}
+{% block content %}
+<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:2rem">
+  <div><h1 style="font-size:1.6rem;font-weight:800">Admin Dashboard</h1><p style="color:var(--muted)">Manage events, users and platform analytics</p></div>
+  <a href="{% url 'create_event' %}" class="btn btn-primary"><i class="fas fa-plus"></i> Create Event</a>
+</div>
+
+<div class="stats-grid">
+  <div class="stat-card"><div class="stat-number" style="color:var(--accent)">{{ stats.total_events }}</div><div class="stat-label">Total Events</div></div>
+  <div class="stat-card"><div class="stat-number" style="color:#ffa502">{{ stats.pending_events }}</div><div class="stat-label">Pending Events</div></div>
+  <div class="stat-card"><div class="stat-number" style="color:var(--accent3)">{{ stats.approved_events }}</div><div class="stat-label">Live Events</div></div>
+  <div class="stat-card"><div class="stat-number" style="color:var(--accent2)">{{ stats.total_users }}</div><div class="stat-label">Total Users</div></div>
+  <div class="stat-card"><div class="stat-number">{{ stats.students }}</div><div class="stat-label">Students</div></div>
+  <div class="stat-card"><div class="stat-number">{{ stats.organizers }}</div><div class="stat-label">Organizers</div></div>
+  <div class="stat-card"><div class="stat-number" style="color:var(--accent3)">{{ stats.total_registrations }}</div><div class="stat-label">Registrations</div></div>
+  <div class="stat-card" style="border-color:{% if stats.pending_org_requests > 0 %}rgba(255,165,2,.4){% else %}var(--border){% endif %}"><div class="stat-number" style="color:#ffa502">{{ stats.pending_org_requests }}</div><div class="stat-label">Organizer Requests</div></div>
+</div>
+
+<div class="tab-bar">
+  <button class="tab active" onclick="showTab('pending', this)">🕐 Pending Events ({{ stats.pending_events }})</button>
+  <button class="tab" onclick="showTab('orgreq', this)">
+    🎯 Organizer Requests ({{ stats.pending_org_requests }})
+    {% if stats.pending_org_requests > 0 %}<span style="background:var(--accent2);color:#fff;font-size:.65rem;padding:.1rem .4rem;border-radius:10px;margin-left:.3rem">NEW</span>{% endif %}
+  </button>
+  <button class="tab" onclick="showTab('events', this)">📋 All Events</button>
+  <button class="tab" onclick="showTab('users', this)">👥 Users</button>
+</div>
+
+<!-- Pending Tab -->
+<div id="tab-pending">
+  {% if pending %}
+    {% for event in pending %}
+    <div class="pending-card">
+      <div style="flex:1">
+        <div style="display:flex;gap:.5rem;margin-bottom:.5rem">
+          {% if event.is_important %}<span class="badge badge-important">🔥 Important</span>{% endif %}
+          {% if event.category %}<span class="badge" style="background:var(--surface2);border:1px solid var(--border);color:var(--muted)">{{ event.category.icon }} {{ event.category.name }}</span>{% endif %}
+        </div>
+        <h3 style="font-size:1rem;font-weight:700">{{ event.title }}</h3>
+        <p style="font-size:.82rem;color:var(--muted);margin:.3rem 0">{{ event.description|truncatechars:120 }}</p>
+        <div style="font-size:.78rem;color:var(--muted);display:flex;gap:1rem;flex-wrap:wrap">
+          <span><i class="fas fa-calendar-alt"></i> {{ event.date|date:"d M Y" }}</span>
+          <span><i class="fas fa-map-marker-alt"></i> {{ event.venue }}</span>
+          <span><i class="fas fa-user"></i> {{ event.organizer.get_full_name|default:event.organizer.username }}</span>
+          <span><i class="fas fa-clock"></i> {{ event.created_at|date:"d M Y h:i A" }}</span>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:.5rem;flex-shrink:0">
+        <a href="{% url 'event_detail' event.pk %}" class="btn btn-secondary btn-sm"><i class="fas fa-eye"></i> View</a>
+        <form method="POST" action="{% url 'approve_event' event.pk %}" style="margin:0">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-success btn-sm" style="width:100%"><i class="fas fa-check"></i> Approve</button>
+        </form>
+        <button class="btn btn-danger btn-sm" onclick="showRejectModal({{ event.pk }}, '{{ event.title|escapejs }}')"><i class="fas fa-times"></i> Reject</button>
+      </div>
+    </div>
+    {% endfor %}
+  {% else %}
+  <div class="empty-state"><i class="fas fa-check-double"></i><h3>All clear!</h3><p>No events pending approval.</p></div>
+  {% endif %}
+</div>
+
+<!-- Organizer Requests Tab -->
+<div id="tab-orgreq" style="display:none">
+  {% if org_requests %}
+    {% for req in org_requests %}
+    <div class="pending-card" style="border-color:rgba(255,165,2,.3)">
+      <div style="flex:1">
+        <div style="display:flex;gap:.5rem;align-items:center;margin-bottom:.5rem">
+          <span class="badge badge-pending">🎯 Organizer Request</span>
+          <span style="font-size:.75rem;color:var(--muted)">{{ req.requested_at|date:"d M Y, h:i A" }}</span>
+        </div>
+        <h3 style="font-size:1rem;font-weight:700">{{ req.user.get_full_name|default:req.user.username }}</h3>
+        <p style="font-size:.82rem;color:var(--muted);margin:.2rem 0"><strong style="color:var(--text)">Club/Dept:</strong> {{ req.club_name }}</p>
+        <p style="font-size:.82rem;color:var(--muted);margin:.2rem 0 .5rem"><strong style="color:var(--text)">Reason:</strong> {{ req.reason }}</p>
+        <div style="font-size:.78rem;color:var(--muted);display:flex;gap:1rem;flex-wrap:wrap">
+          <span><i class="fas fa-user"></i> @{{ req.user.username }}</span>
+          <span><i class="fas fa-envelope"></i> {{ req.user.email|default:"No email" }}</span>
+          <span><i class="fas fa-graduation-cap"></i> {{ req.user.branch|default:"?" }} Y{{ req.user.year|default:"?" }}</span>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:.5rem;flex-shrink:0">
+        <form method="POST" action="{% url 'approve_organizer' req.pk %}" style="margin:0">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-success btn-sm" style="width:100%"><i class="fas fa-check"></i> Approve</button>
+        </form>
+        <button class="btn btn-danger btn-sm" onclick="showOrgRejectModal({{ req.pk }}, '{{ req.user.username|escapejs }}')"><i class="fas fa-times"></i> Reject</button>
+      </div>
+    </div>
+    {% endfor %}
+  {% else %}
+    <div class="empty-state"><i class="fas fa-user-check"></i><h3>No pending requests</h3><p>All organizer requests reviewed.</p></div>
+  {% endif %}
+</div>
+
+<!-- Events Tab -->
+<div id="tab-events" style="display:none">
+  <table class="table">
+    <thead><tr><th>Title</th><th>Category</th><th>Date</th><th>Status</th><th>Views</th><th>Actions</th></tr></thead>
+    <tbody>
+      {% for event in all_events %}
+      <tr>
+        <td><strong>{{ event.title|truncatechars:35 }}</strong></td>
+        <td>{% if event.category %}{{ event.category.icon }} {{ event.category.name }}{% else %}—{% endif %}</td>
+        <td>{{ event.date|date:"d M Y" }}</td>
+        <td><span class="badge badge-{{ event.status }}">{{ event.get_status_display }}</span></td>
+        <td>{{ event.views }}</td>
+        <td style="display:flex;gap:.4rem">
+          <a href="{% url 'event_detail' event.pk %}" class="btn btn-secondary btn-sm"><i class="fas fa-eye"></i></a>
+          <a href="{% url 'edit_event' event.pk %}" class="btn btn-secondary btn-sm"><i class="fas fa-edit"></i></a>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<!-- Users Tab -->
+<div id="tab-users" style="display:none">
+  <table class="table">
+    <thead><tr><th>Name</th><th>Username</th><th>Role</th><th>Branch</th><th>Email</th><th>Joined</th><th>Change Role</th></tr></thead>
+    <tbody>
+      {% for u in all_users %}
+      <tr>
+        <td><strong>{{ u.get_full_name|default:u.username }}</strong></td>
+        <td style="color:var(--muted)">@{{ u.username }}</td>
+        <td><span class="badge {% if u.role == 'admin' %}badge-featured{% elif u.role == 'organizer' %}badge-approved{% else %}badge-pending{% endif %}">{{ u.role }}</span></td>
+        <td>{{ u.branch|default:"—" }}</td>
+        <td style="color:var(--muted)">{{ u.email|default:"—" }}</td>
+        <td style="color:var(--muted)">{{ u.created_at|date:"d M Y" }}</td>
+        <td>
+          {% if u != request.user %}
+          <form method="POST" action="{% url 'change_user_role' u.pk %}" style="display:flex;gap:.4rem;align-items:center">
+            {% csrf_token %}
+            <select name="role" class="form-control" style="padding:.3rem .5rem;font-size:.75rem;border-radius:6px;min-width:100px">
+              <option value="student"   {% if u.role == 'student'   %}selected{% endif %}>Student</option>
+              <option value="organizer" {% if u.role == 'organizer' %}selected{% endif %}>Organizer</option>
+              <option value="admin"     {% if u.role == 'admin'     %}selected{% endif %}>Admin</option>
+            </select>
+            <button type="submit" class="btn btn-secondary btn-sm" title="Save role change"><i class="fas fa-check"></i></button>
+          </form>
+          {% else %}
+          <span style="font-size:.75rem;color:var(--muted);font-style:italic">You</span>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<!-- Event Reject Modal -->
+<div class="modal-overlay" id="reject-modal">
+  <div class="modal">
+    <h3 style="font-size:1.1rem;font-weight:700;margin-bottom:1rem">❌ Reject Event</h3>
+    <p style="font-size:.875rem;color:var(--muted);margin-bottom:1rem">Rejecting: <strong id="reject-event-name" style="color:var(--text)"></strong></p>
+    <form method="POST" id="reject-form">
+      {% csrf_token %}
+      <div class="form-group">
+        <label class="form-label">Reason for Rejection</label>
+        <textarea class="form-control" name="reason" rows="3" placeholder="Explain why this event is being rejected..."></textarea>
+      </div>
+      <div style="display:flex;gap:.75rem">
+        <button type="submit" class="btn btn-danger"><i class="fas fa-times"></i> Reject Event</button>
+        <button type="button" class="btn btn-secondary" onclick="hideRejectModal()">Cancel</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Organizer Reject Modal -->
+<div class="modal-overlay" id="org-reject-modal">
+  <div class="modal">
+    <h3 style="font-size:1.1rem;font-weight:700;margin-bottom:1rem">❌ Reject Organizer Request</h3>
+    <p style="font-size:.875rem;color:var(--muted);margin-bottom:1rem">Rejecting request from: <strong id="org-reject-username" style="color:var(--text)"></strong></p>
+    <form method="POST" id="org-reject-form">
+      {% csrf_token %}
+      <div class="form-group">
+        <label class="form-label">Note for Applicant <span style="color:var(--muted);font-weight:400">(optional)</span></label>
+        <textarea class="form-control" name="note" rows="3" placeholder="Reason for rejection — will be shown to the user..."></textarea>
+      </div>
+      <div style="display:flex;gap:.75rem">
+        <button type="submit" class="btn btn-danger"><i class="fas fa-times"></i> Reject Request</button>
+        <button type="button" class="btn btn-secondary" onclick="hideOrgRejectModal()">Cancel</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+// ── Tab switching (includes orgreq now) ──────────────────────────────────────
+function showTab(name, btn) {
+  ['pending','orgreq','events','users'].forEach(t => {
+    const el = document.getElementById('tab-'+t);
+    if (el) el.style.display = 'none';
+  });
+  document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+  const target = document.getElementById('tab-'+name);
+  if (target) target.style.display = 'block';
+  btn.classList.add('active');
+}
+
+// ── Event reject modal ───────────────────────────────────────────────────────
+function showRejectModal(pk, name) {
+  document.getElementById('reject-event-name').textContent = name;
+  document.getElementById('reject-form').action = `/events/${pk}/reject/`;
+  document.getElementById('reject-modal').classList.add('open');
+}
+function hideRejectModal() {
+  document.getElementById('reject-modal').classList.remove('open');
+}
+
+// ── Organizer reject modal ───────────────────────────────────────────────────
+function showOrgRejectModal(pk, username) {
+  document.getElementById('org-reject-username').textContent = username;
+  document.getElementById('org-reject-form').action = `/accounts/organizer-request/${pk}/reject/`;
+  document.getElementById('org-reject-modal').classList.add('open');
+}
+function hideOrgRejectModal() {
+  document.getElementById('org-reject-modal').classList.remove('open');
+}
+
+// Close modals on overlay click
+document.querySelectorAll('.modal-overlay').forEach(overlay => {
+  overlay.addEventListener('click', function(e) {
+    if (e.target === this) {
+      this.classList.remove('open');
+    }
+  });
+});
+
+// Auto-open organizer requests tab if there are pending ones
+{% if stats.pending_org_requests > 0 and not stats.pending_events %}
+document.addEventListener('DOMContentLoaded', function() {
+  const orgTab = document.querySelector('[onclick*="orgreq"]');
+  if (orgTab) showTab('orgreq', orgTab);
+});
+{% endif %}
+</script>
+{% endblock %}

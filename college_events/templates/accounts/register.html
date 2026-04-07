@@ -1,0 +1,334 @@
+{% extends "base.html" %}
+{% block title %}Create Account — EduPulse{% endblock %}
+{% block extra_css %}
+<style>
+.auth-wrap{max-width:580px;margin:2rem auto}
+.auth-card{background:var(--surface);border:1px solid var(--border);border-radius:24px;padding:2.5rem}
+.form-row2{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+@media(max-width:540px){.form-row2{grid-template-columns:1fr}}
+
+/* Role selector — only 2 options */
+.role-grid{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-top:.5rem}
+.role-card{border:2px solid var(--border);border-radius:16px;padding:1.1rem 1rem;text-align:center;cursor:pointer;transition:all .2s;user-select:none;position:relative}
+.role-card:hover{border-color:var(--accent)}
+.role-card.selected{border-color:var(--accent);background:var(--glow)}
+.role-card input{display:none}
+.role-icon{font-size:1.8rem;display:block;margin-bottom:.4rem}
+.role-lbl{font-size:.9rem;font-weight:700;display:block}
+.role-sub{font-size:.72rem;color:var(--muted);margin-top:.2rem;line-height:1.4}
+
+/* Organizer info box */
+.org-info{background:rgba(255,165,2,.06);border:1px solid rgba(255,165,2,.25);border-radius:12px;padding:1rem 1.1rem;margin-bottom:1rem;font-size:.82rem;color:#ffa502;display:flex;gap:.6rem;align-items:flex-start}
+.org-info i{margin-top:.15rem;flex-shrink:0}
+
+/* Section divider */
+.sec-header{display:flex;align-items:center;gap:.5rem;margin-bottom:1rem;padding-top:1rem;border-top:1px solid var(--border)}
+.sec-badge{font-size:.72rem;background:var(--glow);border:1px solid rgba(108,99,255,.3);color:var(--accent);padding:.2rem .65rem;border-radius:20px;font-weight:700;white-space:nowrap}
+
+/* Fields hidden/shown by role */
+.student-sec{transition:all .25s}
+.student-sec.faded{opacity:.35;pointer-events:none}
+.org-sec{display:none}
+.org-sec.show{display:block}
+
+/* Errors & hints */
+.field-err{color:#ff4757;font-size:.75rem;margin-top:.3rem;display:flex;align-items:center;gap:.3rem}
+.hint-text{font-size:.73rem;color:var(--muted);margin-top:.3rem}
+.req{color:var(--accent2)}
+.input-ok{border-color:#43e97b !important}
+.input-bad{border-color:#ff4757 !important}
+
+/* Admin note */
+.admin-note{background:rgba(67,233,123,.06);border:1px solid rgba(67,233,123,.2);border-radius:10px;padding:.85rem 1rem;font-size:.8rem;color:var(--muted);margin-top:1.25rem;line-height:1.5}
+.admin-note strong{color:var(--accent3)}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="auth-wrap">
+<div class="auth-card">
+
+  <!-- Logo -->
+  <div style="text-align:center;margin-bottom:1.75rem">
+    <div style="font-family:'Syne',sans-serif;font-size:1.7rem;font-weight:800;background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent">EduPulse</div>
+    <h2 style="font-size:1.2rem;font-weight:800;margin-top:.3rem">Create your account</h2>
+    <p style="color:var(--muted);font-size:.85rem">Join your campus event platform</p>
+  </div>
+
+  <!-- Non-field errors -->
+  {% if form.non_field_errors %}
+    {% for e in form.non_field_errors %}
+      <div class="alert alert-error"><i class="fas fa-exclamation-circle"></i> {{ e }}</div>
+    {% endfor %}
+  {% endif %}
+
+  <form method="POST" enctype="multipart/form-data" novalidate>
+    {% csrf_token %}
+
+    <!-- ── ROLE (Student / Organizer only) ── -->
+    <div class="form-group">
+      <label class="form-label">I want to <span class="req">*</span></label>
+      <div class="role-grid">
+        <label class="role-card {% if form.role.value != 'organizer' %}selected{% endif %}" id="card-student">
+          <input type="radio" name="role" value="student" {% if form.role.value != 'organizer' %}checked{% endif %}>
+          <span class="role-icon">🎓</span>
+          <span class="role-lbl">Join as Student</span>
+          <span class="role-sub">Browse events, register, get notified</span>
+        </label>
+        <label class="role-card {% if form.role.value == 'organizer' %}selected{% endif %}" id="card-organizer">
+          <input type="radio" name="role" value="organizer" {% if form.role.value == 'organizer' %}checked{% endif %}>
+          <span class="role-icon">🎯</span>
+          <span class="role-lbl">Post Events</span>
+          <span class="role-sub">Organizer / Club — needs admin approval</span>
+        </label>
+      </div>
+      {% if form.role.errors %}<div class="field-err"><i class="fas fa-exclamation-circle"></i> {{ form.role.errors.0 }}</div>{% endif %}
+    </div>
+
+    <!-- ── NAME ── -->
+    <div class="form-row2">
+      <div class="form-group">
+        <label class="form-label">First Name <span class="req">*</span></label>
+        <input class="form-control {% if form.first_name.errors %}input-bad{% endif %}"
+               type="text" name="first_name" value="{{ form.first_name.value|default:'' }}"
+               placeholder="e.g. Arjun" required>
+        {% if form.first_name.errors %}<div class="field-err"><i class="fas fa-exclamation-circle"></i> {{ form.first_name.errors.0 }}</div>{% endif %}
+      </div>
+      <div class="form-group">
+        <label class="form-label">Last Name</label>
+        <input class="form-control" type="text" name="last_name"
+               value="{{ form.last_name.value|default:'' }}" placeholder="e.g. Singh">
+      </div>
+    </div>
+
+    <!-- ── USERNAME ── -->
+    <div class="form-group">
+      <label class="form-label">Username <span class="req">*</span></label>
+      <input class="form-control {% if form.username.errors %}input-bad{% endif %}"
+             type="text" name="username" id="username-input"
+             value="{{ form.username.value|default:'' }}"
+             placeholder="e.g. arjun_singh2" required autocomplete="username">
+      <div class="hint-text" id="username-hint"><i class="fas fa-info-circle"></i> Letters, numbers, @&nbsp;.&nbsp;+&nbsp;-&nbsp;_ only. No spaces.</div>
+      {% if form.username.errors %}<div class="field-err"><i class="fas fa-exclamation-circle"></i> {{ form.username.errors.0 }}</div>{% endif %}
+    </div>
+
+    <!-- ── EMAIL + PHONE ── -->
+    <div class="form-row2">
+      <div class="form-group">
+        <label class="form-label">Email <span class="req">*</span></label>
+        <input class="form-control {% if form.email.errors %}input-bad{% endif %}"
+               type="email" name="email" value="{{ form.email.value|default:'' }}"
+               placeholder="your@email.com" required>
+        {% if form.email.errors %}<div class="field-err"><i class="fas fa-exclamation-circle"></i> {{ form.email.errors.0 }}</div>{% endif %}
+      </div>
+      <div class="form-group">
+        <label class="form-label">Phone</label>
+        <input class="form-control {% if form.phone.errors %}input-bad{% endif %}"
+               type="tel" name="phone" value="{{ form.phone.value|default:'' }}"
+               placeholder="10-digit number" maxlength="15">
+        {% if form.phone.errors %}<div class="field-err"><i class="fas fa-exclamation-circle"></i> {{ form.phone.errors.0 }}</div>{% endif %}
+      </div>
+    </div>
+
+    <!-- ── STUDENT FIELDS ── -->
+    <div class="student-sec {% if form.role.value == 'organizer' %}faded{% endif %}" id="student-sec">
+      <div class="sec-header">
+        <span class="sec-badge">STUDENT INFO</span>
+        <span style="font-size:.73rem;color:var(--muted)">Required for student accounts</span>
+      </div>
+      <div class="form-row2">
+        <div class="form-group">
+          <label class="form-label">Branch <span class="req">*</span></label>
+          <select class="form-control {% if form.branch.errors %}input-bad{% endif %}" name="branch" id="branch-select">
+            <option value="">— Select Branch —</option>
+            <option value="CSE"   {% if form.branch.value == 'CSE'   %}selected{% endif %}>💻 Computer Science (CSE)</option>
+            <option value="ECE"   {% if form.branch.value == 'ECE'   %}selected{% endif %}>📡 Electronics (ECE)</option>
+            <option value="ME"    {% if form.branch.value == 'ME'    %}selected{% endif %}>⚙️ Mechanical (ME)</option>
+            <option value="CE"    {% if form.branch.value == 'CE'    %}selected{% endif %}>🏗️ Civil (CE)</option>
+            <option value="EE"    {% if form.branch.value == 'EE'    %}selected{% endif %}>⚡ Electrical (EE)</option>
+            <option value="IT"    {% if form.branch.value == 'IT'    %}selected{% endif %}>🌐 Info. Technology (IT)</option>
+            <option value="BCA"   {% if form.branch.value == 'BCA'   %}selected{% endif %}>🖥️ BCA</option>
+            <option value="MCA"   {% if form.branch.value == 'MCA'   %}selected{% endif %}>🖥️ MCA</option>
+            <option value="MBA"   {% if form.branch.value == 'MBA'   %}selected{% endif %}>📊 MBA</option>
+            <option value="OTHER" {% if form.branch.value == 'OTHER' %}selected{% endif %}>📚 Other</option>
+          </select>
+          {% if form.branch.errors %}<div class="field-err"><i class="fas fa-exclamation-circle"></i> {{ form.branch.errors.0 }}</div>{% endif %}
+        </div>
+        <div class="form-group">
+          <label class="form-label">Year <span class="req">*</span></label>
+          <select class="form-control {% if form.year.errors %}input-bad{% endif %}" name="year" id="year-select">
+            <option value="">— Select Year —</option>
+            <option value="1" {% if form.year.value == '1' %}selected{% endif %}>🌱 1st Year</option>
+            <option value="2" {% if form.year.value == '2' %}selected{% endif %}>📖 2nd Year</option>
+            <option value="3" {% if form.year.value == '3' %}selected{% endif %}>🔬 3rd Year</option>
+            <option value="4" {% if form.year.value == '4' %}selected{% endif %}>🎓 4th Year</option>
+            <option value="5" {% if form.year.value == '5' %}selected{% endif %}>🎓 5th Year</option>
+          </select>
+          {% if form.year.errors %}<div class="field-err"><i class="fas fa-exclamation-circle"></i> {{ form.year.errors.0 }}</div>{% endif %}
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Group / Section <span style="color:var(--muted);font-weight:400">(optional)</span></label>
+        <select class="form-control" name="student_group" id="group-select">
+          <option value="">— Select Group —</option>
+          <option value="A"  {% if form.student_group.value == 'A'  %}selected{% endif %}>Group A</option>
+          <option value="B"  {% if form.student_group.value == 'B'  %}selected{% endif %}>Group B</option>
+          <option value="C"  {% if form.student_group.value == 'C'  %}selected{% endif %}>Group C</option>
+          <option value="D"  {% if form.student_group.value == 'D'  %}selected{% endif %}>Group D</option>
+          <option value="E"  {% if form.student_group.value == 'E'  %}selected{% endif %}>Group E</option>
+          <option value="NA" {% if form.student_group.value == 'NA' %}selected{% endif %}>Not Applicable</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- ── ORGANIZER FIELDS ── -->
+    <div class="org-sec {% if form.role.value == 'organizer' %}show{% endif %}" id="org-sec">
+      <div class="sec-header">
+        <span class="sec-badge" style="background:rgba(255,165,2,.12);border-color:rgba(255,165,2,.3);color:#ffa502">ORGANIZER REQUEST</span>
+      </div>
+      <div class="org-info">
+        <i class="fas fa-info-circle"></i>
+        <div>Your account will be created as a <strong>Student</strong> and your organizer request will be sent to the admin for review. Once approved, your role will be upgraded to Organizer.</div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Club / Department Name <span class="req">*</span></label>
+        <input class="form-control {% if form.club_name.errors %}input-bad{% endif %}"
+               type="text" name="club_name" value="{{ form.club_name.value|default:'' }}"
+               placeholder="e.g. Tech Club, Cultural Committee, Sports Dept.">
+        {% if form.club_name.errors %}<div class="field-err"><i class="fas fa-exclamation-circle"></i> {{ form.club_name.errors.0 }}</div>{% endif %}
+      </div>
+      <div class="form-group">
+        <label class="form-label">Why do you need organizer access? <span class="req">*</span></label>
+        <textarea class="form-control {% if form.organizer_reason.errors %}input-bad{% endif %}"
+                  name="organizer_reason" rows="3"
+                  placeholder="Describe the events you plan to post, your role in the club, etc.">{{ form.organizer_reason.value|default:'' }}</textarea>
+        {% if form.organizer_reason.errors %}<div class="field-err"><i class="fas fa-exclamation-circle"></i> {{ form.organizer_reason.errors.0 }}</div>{% endif %}
+      </div>
+    </div>
+
+    <!-- ── PASSWORD ── -->
+    <div style="padding-top:1rem;border-top:1px solid var(--border);margin-top:.25rem">
+      <div class="form-row2">
+        <div class="form-group">
+          <label class="form-label">Password <span class="req">*</span></label>
+          <input class="form-control {% if form.password.errors %}input-bad{% endif %}"
+                 type="password" name="password" id="pw-input"
+                 placeholder="Min 8 characters" required autocomplete="new-password">
+          <div class="hint-text" id="pw-hint"></div>
+          {% if form.password.errors %}<div class="field-err"><i class="fas fa-exclamation-circle"></i> {{ form.password.errors.0 }}</div>{% endif %}
+        </div>
+        <div class="form-group">
+          <label class="form-label">Confirm Password <span class="req">*</span></label>
+          <input class="form-control {% if form.confirm_password.errors %}input-bad{% endif %}"
+                 type="password" name="confirm_password" id="cpw-input"
+                 placeholder="Re-enter password" required autocomplete="new-password">
+          <div class="hint-text" id="cpw-hint"></div>
+          {% if form.confirm_password.errors %}<div class="field-err"><i class="fas fa-exclamation-circle"></i> {{ form.confirm_password.errors.0 }}</div>{% endif %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Admin note -->
+    <div class="admin-note">
+      <strong>🔒 Note:</strong> Admin accounts cannot be created via this form. Admins are created by the system administrator only. If you're an event organizer, select "Post Events" above — your request will be reviewed by admin.
+    </div>
+
+    <button type="submit" class="btn btn-primary"
+            style="width:100%;padding:.85rem;font-size:.95rem;margin-top:1.25rem">
+      <i class="fas fa-user-plus"></i> <span id="submit-label">Create Account</span>
+    </button>
+  </form>
+
+  <p style="text-align:center;margin-top:1.25rem;font-size:.875rem;color:var(--muted)">
+    Already have an account? <a href="{% url 'login' %}" style="color:var(--accent);font-weight:700">Sign in</a>
+  </p>
+</div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// ── Role switching ────────────────────────────────────────────────────────────
+function pickRole(role) {
+  ['student','organizer'].forEach(r => {
+    const card = document.getElementById('card-' + r);
+    card.classList.toggle('selected', r === role);
+    card.querySelector('input').checked = (r === role);
+  });
+
+  const studentSec = document.getElementById('student-sec');
+  const orgSec     = document.getElementById('org-sec');
+  const submitLbl  = document.getElementById('submit-label');
+
+  if (role === 'student') {
+    studentSec.classList.remove('faded');
+    orgSec.classList.remove('show');
+    submitLbl.textContent = 'Create Account';
+    // Clear org fields
+    ['club_name','organizer_reason'].forEach(n => {
+      const el = document.querySelector(`[name="${n}"]`);
+      if (el) el.value = '';
+    });
+  } else {
+    studentSec.classList.add('faded');
+    orgSec.classList.add('show');
+    submitLbl.textContent = 'Submit Organizer Request';
+    // Clear student fields
+    document.getElementById('branch-select').value = '';
+    document.getElementById('year-select').value   = '';
+    document.getElementById('group-select').value  = '';
+  }
+}
+
+document.getElementById('card-student').addEventListener('click',   () => pickRole('student'));
+document.getElementById('card-organizer').addEventListener('click', () => pickRole('organizer'));
+
+// ── Username live validation ──────────────────────────────────────────────────
+const uInput = document.getElementById('username-input');
+const uHint  = document.getElementById('username-hint');
+uInput.addEventListener('input', function() {
+  const v = this.value;
+  if (!v) { uHint.innerHTML = '<i class="fas fa-info-circle"></i> Letters, numbers, @&nbsp;.&nbsp;+&nbsp;-&nbsp;_ only.'; this.className='form-control'; return; }
+  if (/\s/.test(v)) {
+    uHint.innerHTML = '<span style="color:#ff4757"><i class="fas fa-times-circle"></i> No spaces — use _ or - instead</span>';
+    this.classList.add('input-bad'); this.classList.remove('input-ok');
+  } else if (v.length < 3) {
+    uHint.innerHTML = '<span style="color:#ffa502"><i class="fas fa-exclamation-circle"></i> Minimum 3 characters</span>';
+    this.classList.add('input-bad'); this.classList.remove('input-ok');
+  } else if (/[^a-zA-Z0-9@.+\-_]/.test(v)) {
+    uHint.innerHTML = '<span style="color:#ff4757"><i class="fas fa-times-circle"></i> Invalid character detected</span>';
+    this.classList.add('input-bad'); this.classList.remove('input-ok');
+  } else {
+    uHint.innerHTML = '<span style="color:var(--accent3)"><i class="fas fa-check-circle"></i> Looks good!</span>';
+    this.classList.add('input-ok'); this.classList.remove('input-bad');
+  }
+});
+
+// ── Password strength ─────────────────────────────────────────────────────────
+const pwEl  = document.getElementById('pw-input');
+const cpwEl = document.getElementById('cpw-input');
+const pwH   = document.getElementById('pw-hint');
+const cpwH  = document.getElementById('cpw-hint');
+
+pwEl.addEventListener('input', function() {
+  const l = this.value.length;
+  if (!l) { pwH.innerHTML = ''; return; }
+  if (l < 8)  pwH.innerHTML = '<span style="color:#ff4757">Too short — min 8 chars</span>';
+  else if (l < 12) pwH.innerHTML = '<span style="color:#ffa502">Acceptable</span>';
+  else pwH.innerHTML = '<span style="color:var(--accent3)">Strong 💪</span>';
+  if (cpwEl.value) checkMatch();
+});
+
+cpwEl.addEventListener('input', checkMatch);
+function checkMatch() {
+  if (!cpwEl.value) { cpwH.innerHTML = ''; return; }
+  if (pwEl.value === cpwEl.value) {
+    cpwH.innerHTML = '<span style="color:var(--accent3)"><i class="fas fa-check-circle"></i> Passwords match</span>';
+    cpwEl.classList.add('input-ok'); cpwEl.classList.remove('input-bad');
+  } else {
+    cpwH.innerHTML = '<span style="color:#ff4757"><i class="fas fa-times-circle"></i> Does not match</span>';
+    cpwEl.classList.add('input-bad'); cpwEl.classList.remove('input-ok');
+  }
+}
+</script>
+{% endblock %}

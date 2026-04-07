@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block title %}Student Dashboard — EduPulse{% endblock %}
+{% block extra_css %}
+<style>
+.dash-tabs{display:flex;gap:.25rem;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:.3rem;margin-bottom:1.5rem;width:fit-content;overflow-x:auto}
+.dash-tab{padding:.5rem 1.1rem;border-radius:9px;font-size:.875rem;font-weight:600;cursor:pointer;color:var(--muted);transition:all .2s;border:none;background:none;font-family:'DM Sans',sans-serif;white-space:nowrap}
+.dash-tab.active{background:var(--accent);color:#fff}
+</style>
+{% endblock %}
+{% block content %}
+<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:2rem">
+  <div>
+    <h1 style="font-size:1.6rem;font-weight:800">Welcome back, {{ user.first_name|default:user.username }}! 👋</h1>
+    <p style="color:var(--muted)">{{ user.branch|default:"" }}{% if user.year %} · Year {{ user.year }}{% endif %} · Your personalized event feed</p>
+  </div>
+  <a href="{% url 'event_list' %}" class="btn btn-secondary btn-sm">Browse All Events</a>
+</div>
+
+<div class="dash-tabs">
+  <button class="dash-tab active" onclick="showTab('feed',this)">🏠 My Feed ({{ feed|length }})</button>
+  <button class="dash-tab" onclick="showTab('going',this)">✅ Going ({{ registrations|length }})</button>
+  <button class="dash-tab" onclick="showTab('saved',this)">🔖 Saved ({{ bookmarks|length }})</button>
+</div>
+
+<!-- Feed Tab -->
+<div id="tab-feed">
+  {% if feed %}
+  <div class="grid grid-3">
+    {% for event in feed %}
+    <a href="{% url 'event_detail' event.pk %}" class="card" style="display:block;color:inherit">
+      {% if event.poster %}<img src="{{ event.poster.url }}" class="card-img" alt="{{ event.title }}">{% else %}<div class="no-poster">{{ event.category.icon|default:"🎯" }}</div>{% endif %}
+      <div class="card-body">
+        <div style="display:flex;gap:.4rem;flex-wrap:wrap;margin-bottom:.6rem">
+          {% if event.is_important %}<span class="badge badge-important">🔥 Hot</span>{% endif %}
+          {% if event.category %}<span class="badge" style="background:var(--surface2);border:1px solid var(--border);color:var(--muted)">{{ event.category.icon }} {{ event.category.name }}</span>{% endif %}
+        </div>
+        <div class="card-title">{{ event.title }}</div>
+        <div class="card-meta">
+          <span><i class="fas fa-calendar-alt"></i> {{ event.date|date:"d M Y" }}</span>
+          <span><i class="fas fa-map-marker-alt"></i> {{ event.venue|truncatechars:22 }}</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:.75rem">
+          <span style="font-size:.78rem;color:var(--muted)"><i class="fas fa-eye"></i> {{ event.views }} &nbsp;<i class="fas fa-heart"></i> {{ event.get_interested_count }}</span>
+          <span style="font-size:.78rem;color:var(--accent);font-weight:600">Details →</span>
+        </div>
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty-state"><i class="fas fa-calendar-xmark"></i><h3>No events in your feed</h3><p>Events targeted to your branch and year will appear here.</p></div>
+  {% endif %}
+</div>
+
+<!-- Going Tab -->
+<div id="tab-going" style="display:none">
+  {% if registrations %}
+  <div class="grid grid-3">
+    {% for reg in registrations %}
+    <a href="{% url 'event_detail' reg.event.pk %}" class="card" style="display:block;color:inherit">
+      {% if reg.event.poster %}<img src="{{ reg.event.poster.url }}" class="card-img">{% else %}<div class="no-poster">{{ reg.event.category.icon|default:"🎯" }}</div>{% endif %}
+      <div class="card-body">
+        <div style="margin-bottom:.5rem">
+          <span class="badge {% if reg.status == 'going' %}badge-approved{% else %}badge-featured{% endif %}">
+            {% if reg.status == 'going' %}✅ Going{% else %}💛 Interested{% endif %}
+          </span>
+        </div>
+        <div class="card-title">{{ reg.event.title }}</div>
+        <div class="card-meta"><span><i class="fas fa-calendar-alt"></i> {{ reg.event.date|date:"d M Y" }}</span><span><i class="fas fa-map-marker-alt"></i> {{ reg.event.venue|truncatechars:20 }}</span></div>
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty-state"><i class="fas fa-calendar-check"></i><h3>No registrations yet</h3><p>Click "Going" or "Interested" on events you want to track.</p></div>
+  {% endif %}
+</div>
+
+<!-- Saved Tab -->
+<div id="tab-saved" style="display:none">
+  {% if bookmarks %}
+  <div class="grid grid-3">
+    {% for bm in bookmarks %}
+    <a href="{% url 'event_detail' bm.event.pk %}" class="card" style="display:block;color:inherit">
+      {% if bm.event.poster %}<img src="{{ bm.event.poster.url }}" class="card-img">{% else %}<div class="no-poster">{{ bm.event.category.icon|default:"🎯" }}</div>{% endif %}
+      <div class="card-body">
+        <div style="margin-bottom:.5rem"><span class="badge badge-featured">🔖 Saved</span></div>
+        <div class="card-title">{{ bm.event.title }}</div>
+        <div class="card-meta"><span><i class="fas fa-calendar-alt"></i> {{ bm.event.date|date:"d M Y" }}</span><span><i class="fas fa-map-marker-alt"></i> {{ bm.event.venue|truncatechars:20 }}</span></div>
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty-state"><i class="fas fa-bookmark"></i><h3>No bookmarks yet</h3><p>Save events you want to revisit later.</p></div>
+  {% endif %}
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+function showTab(name, btn) {
+  ['feed','going','saved'].forEach(t => document.getElementById('tab-'+t).style.display='none');
+  document.querySelectorAll('.dash-tab').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-'+name).style.display='block';
+  btn.classList.add('active');
+}
+</script>
+{% endblock %}

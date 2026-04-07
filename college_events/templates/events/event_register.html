@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% block title %}Register — {{ event.title }}{% endblock %}
+{% block extra_css %}
+<style>
+.reg-wrap{display:grid;grid-template-columns:1fr 360px;gap:2rem;max-width:960px;margin:0 auto}
+@media(max-width:860px){.reg-wrap{grid-template-columns:1fr}}
+.reg-card{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:2rem}
+.event-preview{background:var(--card-bg);border:1px solid var(--border);border-radius:16px;overflow:hidden;position:sticky;top:80px}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+@media(max-width:540px){.form-row{grid-template-columns:1fr}}
+.step-badge{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;background:var(--accent);color:#fff;border-radius:50%;font-size:.78rem;font-weight:700;margin-right:.5rem;flex-shrink:0}
+.field-row{display:flex;align-items:flex-start;gap:.5rem}
+</style>
+{% endblock %}
+{% block content %}
+<a href="{% url 'event_detail' event.pk %}" style="display:inline-flex;align-items:center;gap:.4rem;color:var(--muted);font-size:.875rem;margin-bottom:1.5rem">
+  <i class="fas fa-arrow-left"></i> Back to Event
+</a>
+
+<div class="reg-wrap">
+  <!-- Form -->
+  <div class="reg-card">
+    <h1 style="font-size:1.4rem;font-weight:800;margin-bottom:.35rem">Register for Event</h1>
+    <p style="color:var(--muted);font-size:.875rem;margin-bottom:2rem">Fill in your details to confirm your spot. You'll be marked as "Going" automatically.</p>
+
+    <form method="POST">
+      {% csrf_token %}
+
+      <div style="margin-bottom:1.75rem">
+        <div style="display:flex;align-items:center;margin-bottom:1rem">
+          <span class="step-badge">1</span>
+          <strong style="font-size:.9rem">Personal Details</strong>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Full Name *</label>
+          <input class="form-control" type="text" name="name" value="{{ form.name.value|default:'' }}" placeholder="Your full name" required>
+          {% if form.name.errors %}<p style="color:#ff4757;font-size:.75rem;margin-top:.3rem">{{ form.name.errors.0 }}</p>{% endif %}
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Email *</label>
+            <input class="form-control" type="email" name="email" value="{{ form.email.value|default:'' }}" placeholder="your@email.com" required>
+            {% if form.email.errors %}<p style="color:#ff4757;font-size:.75rem;margin-top:.3rem">{{ form.email.errors.0 }}</p>{% endif %}
+          </div>
+          <div class="form-group">
+            <label class="form-label">Phone *</label>
+            <input class="form-control" type="text" name="phone" value="{{ form.phone.value|default:'' }}" placeholder="9876543210" required>
+          </div>
+        </div>
+      </div>
+
+      <div style="margin-bottom:1.75rem;padding-top:1.5rem;border-top:1px solid var(--border)">
+        <div style="display:flex;align-items:center;margin-bottom:1rem">
+          <span class="step-badge">2</span>
+          <strong style="font-size:.9rem">Academic Info</strong>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Branch *</label>
+            <select class="form-control" name="branch" required>
+              <option value="">Select Branch</option>
+              {% for val, label in branch_choices %}<option value="{{ val }}" {% if form.branch.value == val %}selected{% endif %}>{{ label }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Year *</label>
+            <select class="form-control" name="year" required>
+              <option value="">Select Year</option>
+              <option value="1" {% if form.year.value == '1' %}selected{% endif %}>1st Year</option>
+              <option value="2" {% if form.year.value == '2' %}selected{% endif %}>2nd Year</option>
+              <option value="3" {% if form.year.value == '3' %}selected{% endif %}>3rd Year</option>
+              <option value="4" {% if form.year.value == '4' %}selected{% endif %}>4th Year</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Roll Number <span style="color:var(--muted);font-weight:400">(optional)</span></label>
+          <input class="form-control" type="text" name="roll_number" value="{{ form.roll_number.value|default:'' }}" placeholder="e.g. 21CSE045">
+        </div>
+      </div>
+
+      <div style="padding-top:1.5rem;border-top:1px solid var(--border)">
+        <div style="display:flex;align-items:center;margin-bottom:1rem">
+          <span class="step-badge">3</span>
+          <strong style="font-size:.9rem">Anything Else?</strong>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Message <span style="color:var(--muted);font-weight:400">(optional)</span></label>
+          <textarea class="form-control" name="message" rows="3" placeholder="Questions, dietary requirements, special needs...">{{ form.message.value|default:'' }}</textarea>
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-primary" style="width:100%;padding:.85rem;font-size:.95rem;margin-top:1rem">
+        <i class="fas fa-ticket-alt"></i> Confirm Registration
+      </button>
+      <p style="text-align:center;font-size:.78rem;color:var(--muted);margin-top:.75rem">
+        <i class="fas fa-shield-alt"></i> Your data is only used for event coordination.
+      </p>
+    </form>
+  </div>
+
+  <!-- Event preview sidebar -->
+  <div>
+    <div class="event-preview">
+      {% if event.poster %}<img src="{{ event.poster.url }}" style="width:100%;height:160px;object-fit:cover">{% else %}<div style="height:120px;background:linear-gradient(135deg,var(--surface2),var(--border));display:flex;align-items:center;justify-content:center;font-size:3rem">{{ event.category.icon|default:"🎯" }}</div>{% endif %}
+      <div style="padding:1.25rem">
+        {% if event.category %}<span class="badge" style="background:var(--surface2);border:1px solid var(--border);color:var(--muted);margin-bottom:.75rem;display:inline-block">{{ event.category.icon }} {{ event.category.name }}</span>{% endif %}
+        <h3 style="font-size:1rem;font-weight:700;margin-bottom:1rem">{{ event.title }}</h3>
+        <div style="display:flex;flex-direction:column;gap:.6rem">
+          <div style="display:flex;gap:.75rem;font-size:.82rem"><i class="fas fa-calendar-alt" style="color:var(--accent);width:16px;margin-top:.15rem"></i><span>{{ event.date|date:"l, d M Y" }}</span></div>
+          <div style="display:flex;gap:.75rem;font-size:.82rem"><i class="fas fa-clock" style="color:var(--accent);width:16px;margin-top:.15rem"></i><span>{{ event.time|time:"h:i A" }}</span></div>
+          <div style="display:flex;gap:.75rem;font-size:.82rem"><i class="fas fa-map-marker-alt" style="color:var(--accent);width:16px;margin-top:.15rem"></i><span>{{ event.venue }}</span></div>
+          <div style="display:flex;gap:.75rem;font-size:.82rem"><i class="fas fa-user" style="color:var(--accent);width:16px;margin-top:.15rem"></i><span>{{ event.organizer_name }}</span></div>
+          {% if event.max_participants %}
+          <div style="display:flex;gap:.75rem;font-size:.82rem"><i class="fas fa-users" style="color:var(--accent);width:16px;margin-top:.15rem"></i><span>{{ reg_count }}/{{ event.max_participants }} registered</span></div>
+          {% else %}
+          <div style="display:flex;gap:.75rem;font-size:.82rem"><i class="fas fa-users" style="color:var(--accent);width:16px;margin-top:.15rem"></i><span>{{ reg_count }} already registered</span></div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

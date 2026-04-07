@@ -1,0 +1,217 @@
+{% extends "base.html" %}
+{% block title %}{{ event.title }} — EduPulse{% endblock %}
+{% block extra_css %}
+<style>
+.event-hero{background:var(--surface);border:1px solid var(--border);border-radius:20px;overflow:hidden;margin-bottom:2rem}
+.event-poster{width:100%;max-height:400px;object-fit:cover}
+.event-poster-placeholder{height:280px;background:linear-gradient(135deg,var(--surface2),var(--border));display:flex;align-items:center;justify-content:center;font-size:5rem}
+.event-body{padding:2rem}
+.event-title{font-size:1.8rem;font-weight:800;margin-bottom:1rem}
+.meta-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:1rem;background:var(--surface2);border-radius:12px;padding:1.25rem;margin-bottom:1.5rem}
+.meta-item{display:flex;align-items:flex-start;gap:.75rem}
+.meta-icon{width:36px;height:36px;background:var(--glow);border:1px solid rgba(108,99,255,.3);border-radius:10px;display:flex;align-items:center;justify-content:center;color:var(--accent);flex-shrink:0}
+.meta-label{font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+.meta-value{font-size:.9rem;font-weight:600;margin-top:.1rem}
+.action-bar{display:flex;gap:.75rem;flex-wrap:wrap;margin-bottom:1.5rem}
+.action-btn{display:inline-flex;align-items:center;gap:.5rem;padding:.65rem 1.25rem;border-radius:10px;font-size:.875rem;font-weight:600;cursor:pointer;border:1px solid var(--border);background:var(--surface2);color:var(--text);transition:all .2s;font-family:'DM Sans',sans-serif}
+.action-btn.active{background:var(--glow);border-color:var(--accent);color:var(--accent)}
+.action-btn:hover{border-color:var(--accent);color:var(--accent)}
+.sidebar{display:flex;flex-direction:column;gap:1.5rem}
+.sidebar-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:1.5rem}
+.sidebar-title{font-family:'Syne',sans-serif;font-size:.95rem;font-weight:700;margin-bottom:1rem;padding-bottom:.75rem;border-bottom:1px solid var(--border)}
+.comment{padding:.75rem 0;border-bottom:1px solid var(--border)}
+.comment:last-child{border-bottom:none}
+.comment-author{font-size:.82rem;font-weight:600}
+.comment-time{font-size:.75rem;color:var(--muted)}
+.comment-text{font-size:.875rem;margin-top:.25rem;line-height:1.5}
+.layout{display:grid;grid-template-columns:1fr 320px;gap:2rem}
+@media(max-width:900px){.layout{grid-template-columns:1fr}}
+.share-btn{display:inline-flex;align-items:center;gap:.4rem;padding:.4rem .85rem;border-radius:8px;font-size:.8rem;font-weight:600;cursor:pointer;border:1px solid var(--border);background:var(--surface2);color:var(--text);transition:all .2s}
+.share-btn:hover{border-color:var(--accent);color:var(--accent)}
+</style>
+{% endblock %}
+{% block content %}
+<a href="{% url 'event_list' %}" style="display:inline-flex;align-items:center;gap:.4rem;color:var(--muted);font-size:.875rem;margin-bottom:1.5rem">
+  <i class="fas fa-arrow-left"></i> Back to Events
+</a>
+{% if event.status == 'pending' %}
+<div class="alert alert-warning"><i class="fas fa-clock"></i> <strong>Pending Approval</strong> — This event is awaiting admin review. Only you and admins can see this preview.</div>
+{% elif event.status == 'rejected' %}
+<div class="alert alert-error"><i class="fas fa-times-circle"></i> <strong>Event Rejected</strong> — {{ event.rejection_reason }} &nbsp;<a href="{% url 'edit_event' event.pk %}" style="color:inherit;text-decoration:underline;font-weight:600">Edit and resubmit?</a></div>
+{% endif %}
+<div class="layout">
+  <div>
+    <div class="event-hero">
+      {% if event.poster %}<img src="{{ event.poster.url }}" class="event-poster" alt="{{ event.title }}">{% else %}<div class="event-poster-placeholder">{{ event.category.icon|default:"🎯" }}</div>{% endif %}
+      <div class="event-body">
+        <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:1rem">
+          {% if event.is_important %}<span class="badge badge-important">🔥 Important</span>{% endif %}
+          {% if event.is_featured %}<span class="badge badge-featured">⭐ Featured</span>{% endif %}
+          {% if event.category %}<span class="badge" style="background:var(--surface2);border:1px solid var(--border);color:var(--muted)">{{ event.category.icon }} {{ event.category.name }}</span>{% endif %}
+          <span class="badge badge-approved">{{ event.get_status_display }}</span>
+        </div>
+        <h1 class="event-title">{{ event.title }}</h1>
+        <div class="meta-grid">
+          <div class="meta-item"><div class="meta-icon"><i class="fas fa-calendar-alt"></i></div><div><div class="meta-label">Date</div><div class="meta-value">{{ event.date|date:"l, d M Y" }}</div></div></div>
+          <div class="meta-item"><div class="meta-icon"><i class="fas fa-clock"></i></div><div><div class="meta-label">Time</div><div class="meta-value">{{ event.time|time:"h:i A" }}</div></div></div>
+          <div class="meta-item"><div class="meta-icon"><i class="fas fa-map-marker-alt"></i></div><div><div class="meta-label">Venue</div><div class="meta-value">{{ event.venue }}</div></div></div>
+          <div class="meta-item"><div class="meta-icon"><i class="fas fa-user"></i></div><div><div class="meta-label">Organizer</div><div class="meta-value">{{ event.organizer_name }}</div></div></div>
+          {% if event.max_participants %}<div class="meta-item"><div class="meta-icon"><i class="fas fa-users"></i></div><div><div class="meta-label">Capacity</div><div class="meta-value">{{ event.max_participants }} seats</div></div></div>{% endif %}
+          <div class="meta-item"><div class="meta-icon"><i class="fas fa-eye"></i></div><div><div class="meta-label">Views</div><div class="meta-value">{{ event.views }}</div></div></div>
+        </div>
+
+        {% if user.is_authenticated %}
+        <div class="action-bar">
+          <button class="action-btn {% if user_registration.status == 'interested' %}active{% endif %}" onclick="toggleReg('interested')" id="btn-interested">
+            <i class="fas fa-heart"></i> Interested <span id="count-interested">({{ event.get_interested_count }})</span>
+          </button>
+          <button class="action-btn {% if user_registration.status == 'going' %}active{% endif %}" onclick="toggleReg('going')" id="btn-going">
+            <i class="fas fa-check-circle"></i> Going <span id="count-going">({{ event.get_going_count }})</span>
+          </button>
+          <button class="action-btn {% if user_bookmarked %}active{% endif %}" onclick="toggleBookmark()" id="btn-bookmark">
+            <i class="fas fa-bookmark"></i> {% if user_bookmarked %}Saved{% else %}Save{% endif %}
+          </button>
+          <button class="share-btn" onclick="shareEvent()"><i class="fas fa-share-alt"></i> Share</button>
+        </div>
+        {% endif %}
+
+        {% if event.status == 'approved' %}
+        <div style="margin-bottom:1.5rem">
+          {% if user.is_authenticated %}
+            {% if already_registered %}
+              <span class="btn btn-success" style="cursor:default"><i class="fas fa-check-circle"></i> You're Registered!</span>
+            {% else %}
+              <a href="{% url 'event_register' event.pk %}" class="btn btn-primary"><i class="fas fa-ticket-alt"></i> Register for this Event</a>
+            {% endif %}
+          {% else %}
+            <a href="{% url 'login' %}?next={% url 'event_register' event.pk %}" class="btn btn-primary"><i class="fas fa-ticket-alt"></i> Login to Register</a>
+          {% endif %}
+          <span style="font-size:.8rem;color:var(--muted);margin-left:.75rem"><i class="fas fa-users"></i> {{ reg_count }} registered</span>
+        </div>
+        {% endif %}
+        {% if event.organizer == user or user.role == 'admin' %}
+        <div style="margin-bottom:1.5rem">
+          <a href="{% url 'view_registrations' event.pk %}" class="btn btn-secondary btn-sm"><i class="fas fa-list"></i> View All Registrations ({{ reg_count }})</a>
+        </div>
+        {% endif %}
+
+        <div style="margin-bottom:1.5rem">
+          <h3 style="font-size:1rem;font-weight:700;margin-bottom:.75rem">About this Event</h3>
+          <p style="color:var(--muted);line-height:1.8;white-space:pre-line">{{ event.description }}</p>
+        </div>
+
+        {% if user.is_authenticated and user.role in "admin,organizer" %}
+        <div style="display:flex;gap:.75rem;padding-top:1rem;border-top:1px solid var(--border)">
+          {% if event.organizer == user or user.role == 'admin' %}
+          <a href="{% url 'edit_event' event.pk %}" class="btn btn-secondary btn-sm"><i class="fas fa-edit"></i> Edit</a>
+          <a href="{% url 'delete_event' event.pk %}" class="btn btn-danger btn-sm"><i class="fas fa-trash"></i> Delete</a>
+          {% endif %}
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Comments -->
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:1.5rem">
+      <h3 style="font-family:'Syne',sans-serif;font-size:1rem;font-weight:700;margin-bottom:1.25rem">Comments ({{ comments|length }})</h3>
+      {% if user.is_authenticated %}
+      <form method="POST" style="margin-bottom:1.5rem">
+        {% csrf_token %}
+        <textarea class="form-control" name="text" rows="3" placeholder="Write a comment..." style="resize:none;margin-bottom:.75rem"></textarea>
+        <button type="submit" class="btn btn-primary btn-sm"><i class="fas fa-paper-plane"></i> Post Comment</button>
+      </form>
+      {% else %}
+      <p style="color:var(--muted);font-size:.875rem;margin-bottom:1.5rem"><a href="{% url 'login' %}" style="color:var(--accent)">Login</a> to post a comment.</p>
+      {% endif %}
+      {% for comment in comments %}
+      <div class="comment">
+        <div style="display:flex;align-items:center;gap:.75rem;margin-bottom:.4rem">
+          <div style="width:28px;height:28px;border-radius:50%;background:var(--glow);border:1px solid rgba(108,99,255,.3);display:flex;align-items:center;justify-content:center;font-size:.75rem;color:var(--accent);font-weight:700">{{ comment.author.first_name.0|upper }}{{ comment.author.last_name.0|upper }}</div>
+          <div>
+            <span class="comment-author">{{ comment.author.get_full_name|default:comment.author.username }}</span>
+            <span class="comment-time" style="margin-left:.5rem">{{ comment.created_at|date:"d M Y, h:i A" }}</span>
+          </div>
+        </div>
+        <div class="comment-text">{{ comment.text }}</div>
+      </div>
+      {% empty %}
+      <p style="color:var(--muted);font-size:.875rem">No comments yet. Be the first!</p>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Sidebar -->
+  <div class="sidebar">
+    <div class="sidebar-card">
+      <div class="sidebar-title">📊 Event Stats</div>
+      <div style="display:flex;flex-direction:column;gap:.75rem">
+        <div style="display:flex;justify-content:space-between;font-size:.875rem"><span style="color:var(--muted)"><i class="fas fa-eye"></i> Views</span><strong>{{ event.views }}</strong></div>
+        <div style="display:flex;justify-content:space-between;font-size:.875rem"><span style="color:var(--muted)"><i class="fas fa-heart"></i> Interested</span><strong>{{ event.get_interested_count }}</strong></div>
+        <div style="display:flex;justify-content:space-between;font-size:.875rem"><span style="color:var(--muted)"><i class="fas fa-check-circle"></i> Going</span><strong>{{ event.get_going_count }}</strong></div>
+        <div style="display:flex;justify-content:space-between;font-size:.875rem"><span style="color:var(--muted)"><i class="fas fa-comment"></i> Comments</span><strong>{{ comments|length }}</strong></div>
+      </div>
+    </div>
+
+    <div class="sidebar-card">
+      <div class="sidebar-title">📱 QR Code Check-in</div>
+      <div style="text-align:center;padding:.5rem">
+        <img src="data:image/png;base64,{{ qr_code }}" style="width:160px;height:160px;border-radius:8px;background:#fff;padding:.5rem">
+        <p style="font-size:.78rem;color:var(--muted);margin-top:.75rem">Scan to view this event</p>
+      </div>
+    </div>
+
+    <div class="sidebar-card">
+      <div class="sidebar-title">🔗 Share Event</div>
+      <div style="display:flex;flex-direction:column;gap:.5rem">
+        <button class="share-btn" style="justify-content:center" onclick="copyLink()"><i class="fas fa-link"></i> Copy Link</button>
+        <a href="https://wa.me/?text={{ event.title|urlencode }}%20-%20{{ request.build_absolute_uri }}" target="_blank" class="share-btn" style="justify-content:center;text-decoration:none"><i class="fab fa-whatsapp" style="color:#25d366"></i> Share on WhatsApp</a>
+      </div>
+    </div>
+
+    {% if event.audience == 'selected' %}
+    <div class="sidebar-card">
+      <div class="sidebar-title">🎯 Target Audience</div>
+      {% if event.target_branches %}<p style="font-size:.82rem;color:var(--muted);margin-bottom:.5rem">Branches: <strong style="color:var(--text)">{{ event.target_branches }}</strong></p>{% endif %}
+      {% if event.target_years %}<p style="font-size:.82rem;color:var(--muted)">Years: <strong style="color:var(--text)">{{ event.target_years }}</strong></p>{% endif %}
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<input type="hidden" id="event-pk" value="{{ event.pk }}">
+{% endblock %}
+{% block extra_js %}
+<script>
+const pk = document.getElementById('event-pk').value;
+const csrf = '{{ csrf_token }}';
+
+async function toggleReg(status) {
+  const res = await fetch(`/events/${pk}/register/`, {method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded','X-CSRFToken':csrf}, body:`status=${status}`});
+  const data = await res.json();
+  const btnI = document.getElementById('btn-interested');
+  const btnG = document.getElementById('btn-going');
+  btnI.classList.remove('active'); btnG.classList.remove('active');
+  if(data.action === 'added') document.getElementById(`btn-${data.status}`).classList.add('active');
+  document.getElementById('count-interested').textContent = `(${data.interested})`;
+  document.getElementById('count-going').textContent = `(${data.going})`;
+}
+
+async function toggleBookmark() {
+  const res = await fetch(`/events/${pk}/bookmark/`, {method:'POST', headers:{'X-CSRFToken':csrf}});
+  const data = await res.json();
+  const btn = document.getElementById('btn-bookmark');
+  btn.innerHTML = data.bookmarked ? '<i class="fas fa-bookmark"></i> Saved' : '<i class="fas fa-bookmark"></i> Save';
+  btn.classList.toggle('active', data.bookmarked);
+}
+
+function copyLink() {
+  navigator.clipboard.writeText(window.location.href);
+  alert('Link copied to clipboard!');
+}
+
+function shareEvent() {
+  if(navigator.share) navigator.share({title:'{{ event.title }}', url:window.location.href});
+  else copyLink();
+}
+</script>
+{% endblock %}

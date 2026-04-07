@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Registrations — {{ event.title }}{% endblock %}
+{% block content %}
+<a href="{% url 'event_detail' event.pk %}" style="display:inline-flex;align-items:center;gap:.4rem;color:var(--muted);font-size:.875rem;margin-bottom:1.5rem">
+  <i class="fas fa-arrow-left"></i> Back to Event
+</a>
+<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:2rem">
+  <div>
+    <h1 style="font-size:1.4rem;font-weight:800">Registrations</h1>
+    <p style="color:var(--muted);font-size:.875rem">{{ event.title }} &mdash; <span style="color:var(--accent);font-weight:700">{{ registrations|length }}</span> registered</p>
+  </div>
+</div>
+
+{% if registrations %}
+<div style="background:var(--surface);border:1px solid var(--border);border-radius:16px;overflow:hidden">
+  <table class="table">
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>Name</th>
+        <th>Email</th>
+        <th>Phone</th>
+        <th>Branch</th>
+        <th>Year</th>
+        <th>Roll No.</th>
+        <th>Message</th>
+        <th>Registered</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for reg in registrations %}
+      <tr>
+        <td style="color:var(--muted)">{{ forloop.counter }}</td>
+        <td><strong>{{ reg.name }}</strong></td>
+        <td style="color:var(--muted)">{{ reg.email }}</td>
+        <td>{{ reg.phone }}</td>
+        <td><span class="badge" style="background:var(--surface2);border:1px solid var(--border);color:var(--muted)">{{ reg.branch }}</span></td>
+        <td>Y{{ reg.year }}</td>
+        <td style="color:var(--muted)">{{ reg.roll_number|default:"—" }}</td>
+        <td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font-size:.8rem">{{ reg.message|default:"—" }}</td>
+        <td style="color:var(--muted);font-size:.78rem">{{ reg.registered_at|date:"d M, h:i A" }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="empty-state">
+  <i class="fas fa-ticket-alt"></i>
+  <h3>No registrations yet</h3>
+  <p>Share your event to get people to register.</p>
+</div>
+{% endif %}
+{% endblock %}

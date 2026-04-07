@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{% block subject %}EduPulse{% endblock %}</title>
+<style>
+  body { margin:0; padding:0; background:#0f0f18; font-family:'Segoe UI',Arial,sans-serif; }
+  .wrapper { max-width:600px; margin:0 auto; padding:24px 16px; }
+  .card { background:#1a1a26; border-radius:20px; overflow:hidden; border:1px solid #2a2a3a; }
+  .header { background:linear-gradient(135deg,#6c63ff,#ff6584); padding:36px 40px; text-align:center; }
+  .logo { font-size:28px; font-weight:800; color:#fff; letter-spacing:-0.5px; }
+  .logo span { font-weight:300; }
+  .tagline { color:rgba(255,255,255,0.75); font-size:13px; margin-top:4px; }
+  .body { padding:36px 40px; color:#e0e0f0; }
+  .greeting { font-size:20px; font-weight:700; color:#fff; margin-bottom:8px; }
+  .text { font-size:15px; line-height:1.7; color:#aaaacc; margin-bottom:20px; }
+  .btn { display:inline-block; padding:14px 32px; background:linear-gradient(135deg,#6c63ff,#5a52e0); color:#fff; text-decoration:none; border-radius:12px; font-weight:700; font-size:15px; margin:8px 0; }
+  .btn-danger { background:linear-gradient(135deg,#ff6584,#e0364a); }
+  .event-card { background:#12121e; border:1px solid #2a2a3a; border-radius:14px; padding:20px; margin:20px 0; }
+  .event-title { font-size:18px; font-weight:700; color:#fff; margin-bottom:10px; }
+  .meta-row { display:flex; align-items:center; gap:8px; font-size:13px; color:#888899; margin:6px 0; }
+  .meta-icon { width:20px; text-align:center; }
+  .badge { display:inline-block; padding:3px 10px; border-radius:20px; font-size:11px; font-weight:700; }
+  .badge-hot { background:rgba(255,101,132,.15); color:#ff6584; border:1px solid rgba(255,101,132,.3); }
+  .badge-feat { background:rgba(108,99,255,.15); color:#6c63ff; border:1px solid rgba(108,99,255,.3); }
+  .divider { height:1px; background:#2a2a3a; margin:24px 0; }
+  .footer { padding:24px 40px; text-align:center; }
+  .footer-text { font-size:12px; color:#44445a; line-height:1.6; }
+  .footer-link { color:#6c63ff; text-decoration:none; }
+  .unsubscribe { margin-top:12px; }
+  .highlight-box { background:rgba(108,99,255,.08); border:1px solid rgba(108,99,255,.2); border-radius:10px; padding:16px 20px; margin:16px 0; }
+  .countdown { background:linear-gradient(135deg,rgba(255,101,132,.1),rgba(108,99,255,.1)); border:1px solid rgba(108,99,255,.3); border-radius:12px; padding:16px; text-align:center; margin:16px 0; }
+  .countdown-num { font-size:32px; font-weight:800; color:#6c63ff; }
+  .countdown-lbl { font-size:13px; color:#888899; margin-top:4px; }
+</style>
+</head>
+<body>
+<div class="wrapper">
+  <div class="card">
+    <div class="header">
+      <div class="logo">Edu<span>Pulse</span></div>
+      <div class="tagline">College Event Broadcasting Platform</div>
+    </div>
+    <div class="body">
+      {% block body %}{% endblock %}
+    </div>
+    <div class="footer">
+      <div class="footer-text">
+        EduPulse — Your campus, one platform.<br>
+        <a href="{{ site_url }}" class="footer-link">{{ site_url }}</a>
+      </div>
+      <div class="unsubscribe footer-text">
+        Don't want these emails? <a href="{{ site_url }}/accounts/profile/" class="footer-link">Update your notification preferences</a>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

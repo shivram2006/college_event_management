@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}Profile — EduPulse{% endblock %}
+{% block content %}
+<div style="max-width:600px;margin:0 auto">
+  <h1 style="font-size:1.5rem;font-weight:800;margin-bottom:1.75rem">My Profile</h1>
+
+  {% if org_request %}
+  <div class="alert {% if org_request.status == 'pending' %}alert-warning{% elif org_request.status == 'approved' %}alert-success{% else %}alert-error{% endif %}" style="margin-bottom:1.5rem">
+    {% if org_request.status == 'pending' %}
+      <i class="fas fa-clock"></i>
+      <div><strong>Organizer Request Pending</strong> — Your request to become an organizer for <strong>{{ org_request.club_name }}</strong> is under review. You'll be notified once admin responds.</div>
+    {% elif org_request.status == 'approved' %}
+      <i class="fas fa-check-circle"></i>
+      <div><strong>Organizer Access Granted!</strong> — Your request for <strong>{{ org_request.club_name }}</strong> was approved. You can now post events.</div>
+    {% else %}
+      <i class="fas fa-times-circle"></i>
+      <div><strong>Organizer Request Not Approved</strong>{% if org_request.admin_note %} — {{ org_request.admin_note }}{% endif %}</div>
+    {% endif %}
+  </div>
+  {% endif %}
+  <div style="background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:2rem">
+    <div style="display:flex;align-items:center;gap:1.5rem;margin-bottom:2rem;padding-bottom:2rem;border-bottom:1px solid var(--border)">
+      {% if user.profile_pic %}
+      <img src="{{ user.profile_pic.url }}" style="width:80px;height:80px;border-radius:50%;object-fit:cover;border:2px solid var(--accent)">
+      {% else %}
+      <div style="width:80px;height:80px;border-radius:50%;background:var(--glow);border:2px solid var(--accent);display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-size:1.5rem;font-weight:800;color:var(--accent)">{{ user.first_name.0|upper }}{{ user.last_name.0|upper }}</div>
+      {% endif %}
+      <div>
+        <h2 style="font-size:1.1rem;font-weight:700">{{ user.get_full_name|default:user.username }}</h2>
+        <p style="color:var(--muted);font-size:.875rem">@{{ user.username }}</p>
+        <span class="badge {% if user.role == 'admin' %}badge-featured{% elif user.role == 'organizer' %}badge-approved{% else %}badge-pending{% endif %}" style="margin-top:.35rem;display:inline-block">{{ user.role|title }}</span>
+      </div>
+    </div>
+    <form method="POST" enctype="multipart/form-data">
+      {% csrf_token %}
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+        <div class="form-group"><label class="form-label">First Name</label><input class="form-control" type="text" name="first_name" value="{{ user.first_name }}"></div>
+        <div class="form-group"><label class="form-label">Last Name</label><input class="form-control" type="text" name="last_name" value="{{ user.last_name }}"></div>
+        <div class="form-group"><label class="form-label">Email</label><input class="form-control" type="email" name="email" value="{{ user.email }}"></div>
+        <div class="form-group"><label class="form-label">Phone</label><input class="form-control" type="text" name="phone" value="{{ user.phone }}"></div>
+        <div class="form-group">
+          <label class="form-label">Branch</label>
+          <select class="form-control" name="branch">
+            <option value="">— Select Branch —</option>
+            <option value="CSE"   {% if user.branch == 'CSE'   %}selected{% endif %}>💻 Computer Science (CSE)</option>
+            <option value="ECE"   {% if user.branch == 'ECE'   %}selected{% endif %}>📡 Electronics (ECE)</option>
+            <option value="ME"    {% if user.branch == 'ME'    %}selected{% endif %}>⚙️ Mechanical (ME)</option>
+            <option value="CE"    {% if user.branch == 'CE'    %}selected{% endif %}>🏗️ Civil (CE)</option>
+            <option value="EE"    {% if user.branch == 'EE'    %}selected{% endif %}>⚡ Electrical (EE)</option>
+            <option value="IT"    {% if user.branch == 'IT'    %}selected{% endif %}>🌐 Info. Technology (IT)</option>
+            <option value="BCA"   {% if user.branch == 'BCA'   %}selected{% endif %}>🖥️ BCA</option>
+            <option value="MCA"   {% if user.branch == 'MCA'   %}selected{% endif %}>🖥️ MCA</option>
+            <option value="MBA"   {% if user.branch == 'MBA'   %}selected{% endif %}>📊 MBA</option>
+            <option value="OTHER" {% if user.branch == 'OTHER' %}selected{% endif %}>📚 Other</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Year</label>
+          <select class="form-control" name="year">
+            <option value="">— Select Year —</option>
+            <option value="1" {% if user.year == '1' %}selected{% endif %}>1st Year</option>
+            <option value="2" {% if user.year == '2' %}selected{% endif %}>2nd Year</option>
+            <option value="3" {% if user.year == '3' %}selected{% endif %}>3rd Year</option>
+            <option value="4" {% if user.year == '4' %}selected{% endif %}>4th Year</option>
+            <option value="5" {% if user.year == '5' %}selected{% endif %}>5th Year</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Group / Section</label>
+          <select class="form-control" name="student_group">
+            <option value="">— Select Group —</option>
+            <option value="A"  {% if user.student_group == 'A'  %}selected{% endif %}>Group A</option>
+            <option value="B"  {% if user.student_group == 'B'  %}selected{% endif %}>Group B</option>
+            <option value="C"  {% if user.student_group == 'C'  %}selected{% endif %}>Group C</option>
+            <option value="D"  {% if user.student_group == 'D'  %}selected{% endif %}>Group D</option>
+            <option value="E"  {% if user.student_group == 'E'  %}selected{% endif %}>Group E</option>
+            <option value="NA" {% if user.student_group == 'NA' %}selected{% endif %}>Not Applicable</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group"><label class="form-label">Bio</label><textarea class="form-control" name="bio" rows="3" placeholder="Tell us about yourself...">{{ user.bio }}</textarea></div>
+      <div class="form-group"><label class="form-label">Profile Picture</label><input class="form-control" type="file" name="profile_pic" accept="image/*"></div>
+      <label style="display:flex;align-items:center;gap:.75rem;padding:.75rem;background:var(--surface2);border:1px solid var(--border);border-radius:10px;cursor:pointer;margin-bottom:1.25rem">
+        <input type="checkbox" name="email_notifications" {% if user.email_notifications %}checked{% endif %} style="width:18px;height:18px;accent-color:var(--accent)">
+        <div><strong style="font-size:.875rem">Email Notifications</strong><br><span style="font-size:.78rem;color:var(--muted)">Receive email alerts for new events</span></div>
+      </label>
+      <div style="display:flex;gap:.75rem">
+        <button type="submit" class="btn btn-primary"><i class="fas fa-save"></i> Save Changes</button>
+        <a href="{% url 'dashboard' %}" class="btn btn-secondary">Dashboard</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
